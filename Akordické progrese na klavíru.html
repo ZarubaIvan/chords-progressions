@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Akordické progrese na klavíru</title>
+<meta name="claude:search" content="Interaktivní nástroj pro tvorbu akordických progresí na klavíru. Vyberete tóninu, dur nebo moll a jednu ze 16 častých progresí; stránka ukáže akordy a jejich rozložení na klaviatuře a umí je přehrát. Podobné aplikacím typu chord progression generator.">
+<style>
+:root{
+  --bg:#f1f3f7;--panel:#ffffff;--ink:#1a2233;--mute:#5d6678;--line:#d6dbe5;
+  --rh:#2f66f0;--bass:#e8960c;--on:#ffffff;--focus:#2f66f0;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#11151e;--panel:#1a2030;--ink:#e8ecf4;--mute:#9aa4b8;--line:#2e3649;--rh:#6b97ff;--bass:#f2b04a;--on:#0d1220;--focus:#6b97ff;color-scheme:dark;}}
+:root[data-theme="dark"]{--bg:#11151e;--panel:#1a2030;--ink:#e8ecf4;--mute:#9aa4b8;--line:#2e3649;--rh:#6b97ff;--bass:#f2b04a;--on:#0d1220;--focus:#6b97ff;color-scheme:dark;}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.45}
+main{max-width:1060px;margin:0 auto;padding:28px 18px 48px}
+h1{font-size:clamp(1.7rem,4vw,2.5rem);margin:0 0 4px;letter-spacing:-.02em;font-weight:700}
+.sub{margin:0 0 22px;color:var(--mute);max-width:60ch}
+.bar{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:end;margin-bottom:20px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--mute)}
+select,button,input[type=range]{font:inherit;color:var(--ink)}
+select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:110px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:none;padding:8px 14px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chk{display:flex;align-items:center;gap:7px;font-size:.92rem;cursor:pointer;padding-bottom:8px}
+.chk input{width:18px;height:18px;accent-color:var(--rh)}
+h2{font-size:1rem;margin:26px 0 10px;font-weight:600}
+.progs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.progs button{text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 11px;cursor:pointer}
+.progs button b{display:block;font-weight:600;font-size:.9rem}
+.progs button span{font-size:.85rem;color:var(--mute)}
+.progs button[aria-pressed=true]{border-color:var(--rh);box-shadow:inset 0 0 0 1px var(--rh)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px}
+.sec{grid-column:1/-1;margin:8px 0 0;font-size:.95rem;font-weight:600}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;text-align:left;cursor:pointer}
+.card .r{font-size:.85rem;color:var(--mute)}
+.card .n{font-size:1.6rem;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+.card .t{font-size:.8rem;color:var(--mute)}
+.card[aria-pressed=true]{background:var(--rh);border-color:var(--rh);color:var(--on)}
+.card[aria-pressed=true] .r,.card[aria-pressed=true] .t{color:var(--on);opacity:.85}
+.play{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:14px 0}
+.play .go{background:var(--ink);color:var(--bg);border:0;border-radius:8px;padding:9px 20px;cursor:pointer;font-weight:600}
+.play label{display:flex;align-items:center;gap:8px;font-size:.88rem;color:var(--mute)}
+.kb{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto}
+.kb svg{display:block;min-width:620px;width:100%;height:auto}
+.legend{display:flex;gap:18px;font-size:.85rem;color:var(--mute);margin-top:10px;flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.wk{fill:#fbfaf6;stroke:#9aa0ad;stroke-width:1}
+.bk{fill:#1b1c22}
+.on-rh{fill:var(--rh)}.on-bass{fill:var(--bass)}
+.lab{font-size:10px;font-weight:700;text-anchor:middle;pointer-events:none}
+.oct{font-size:8px;fill:#8b92a1;text-anchor:middle;pointer-events:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>Akordické progrese na klavíru</h1>
+  <p class="sub">Vyberte tóninu, stupnici a progresi. Každá má postup pro verzi i pro refrén. Uvidíte akordy i jejich rozložení na klaviatuře a přehrajete si verzi a refrén po jednom.</p>
+
+  <div class="bar">
+    <label class="f">Základní tón
+      <select id="root"></select>
+    </label>
+    <div class="f">Stupnice
+      <div class="seg" id="mode">
+        <button data-m="major" aria-pressed="true">Dur</button>
+        <button data-m="minor" aria-pressed="false">Moll</button>
+      </div>
+    </div>
+    <label class="chk"><input type="checkbox" id="sev"> Čtyřzvuky (septakordy)</label>
+    <label class="chk"><input type="checkbox" id="vl" checked> Plynulé vedení hlasů</label>
+  </div>
+
+  <h2>Progrese</h2>
+  <div class="progs" id="progs"></div>
+
+  <h2 id="ptitle">Akordy</h2>
+  <div class="cards" id="cards"></div>
+
+  <div class="play">
+    <button class="go" id="go">Přehrát</button>
+    <label>Opakování <span class="seg" id="rep" role="group" aria-label="Počet opakování verze a refrénu"><button data-r="1" aria-pressed="true">1×</button><button data-r="2" aria-pressed="false">2×</button></span></label>
+    <label>Způsob přehrání <select id="style"><option value="chord">Akordy</option><option value="up">Arpeggio: vzestupné</option><option value="down">Arpeggio: sestupné</option><option value="updown">Arpeggio: nahoru a dolů</option><option value="alberti">Arpeggio: Albertiho bas</option><option value="ballad">Arpeggio: balada</option><option value="bassChord">Arpeggio: basy a akord</option></select></label>
+    <span id="stat" style="font-size:.88rem;color:var(--mute)"></span>
+    <label class="chk" style="padding:0"><input type="checkbox" id="loop"> Opakovat dokola</label>
+    <label>Tempo <input type="range" id="bpm" min="50" max="160" value="90"> <span id="bpmv">90</span></label>
+  </div>
+
+  <div class="kb"><svg id="kb" role="img" aria-label="Klaviatura s vyznačeným akordem"></svg></div>
+  <div class="legend">
+    <span><i style="background:var(--rh)"></i>Akord (pravá ruka)</span>
+    <span><i style="background:var(--bass)"></i>Basový tón (levá ruka)</span>
+  </div>
+</main>
+
+<script>
+const SH=['C','C#','D','D#','E','F','F#','G','G#','A','B','H'];
+const FL=['C','Db','D','Eb','E','F','Gb','G','Ab','A','B','H'];
+const ROOTS=[['C',0],['C#/Db',1],['D',2],['Es/Eb',3],['E',4],['F',5],['F#/Gb',6],['G',7],['As/Ab',8],['A',9],['B',10],['H',11]];
+const SC={major:[0,2,4,5,7,9,11],minor:[0,2,3,5,7,8,10]};
+const NUM=['I','II','III','IV','V','VI','VII'];
+// [název, verze, refrén]
+const PROGS=[
+ ['Pop základ',[1,5,6,4],[4,1,5,6]],['Klasická kadence',[1,4,5,1],[4,1,5,1]],['Padesátková',[1,6,4,5],[1,6,2,5]],['Jazzové ii–V–I',[2,5,1,1],[1,6,2,5]],
+ ['Pop varianta',[1,4,6,5],[4,5,1,6]],['Emotivní pop',[6,4,1,5],[1,5,6,4]],['Pachelbelův kánon',[1,5,6,3],[4,1,4,5]],['Rockový základ',[1,4,1,5],[1,4,5,4]],
+ ['Vzestupná',[1,3,4,5],[4,5,3,6]],['Turnaround',[1,6,2,5],[4,5,1,6]],['Rock a blues',[1,4,5,4],[1,5,4,5]],['Melancholická',[6,5,4,5],[6,4,1,5]],
+ ['Měkká',[1,3,6,4],[4,5,3,6]],['Pop IV–I–V–vi',[4,1,5,6],[1,5,6,4]],['Sestupná',[1,6,3,4],[4,1,5,1]],['ii–V–I–vi',[2,5,1,6],[4,5,1,1]]
+];
+const SEC=['Verze','Refrén'];
+const S={root:0,mode:'major',prog:0,sev:false,vl:true,cur:0,playing:false,bpm:90,loop:false,rep:1,style:'chord'};
+let CH=[];
+
+function chordInfo(d,sev){
+  const s=SC[S.mode], iv=k=>{const i=d+k;return s[i%7]+(i>=7?12:0)-s[d]};
+  let t=[0,iv(2),iv(4)]; if(sev)t.push(iv(6));
+  if(S.mode==='minor'&&d===4){t=[0,4,7]; if(sev)t.push(10);}
+  const a=t[1],b=t[2],c=t[3];
+  let q,suf,rom=NUM[d],rs='';
+  if(a===4&&b===8){q='aug';suf='aug';rs='+';}
+  else if(a===3&&b===6){q='dim';suf=sev?(c===9?'dim7':'m7♭5'):'dim';rom=rom.toLowerCase();rs=sev?(c===9?'°7':'ø7'):'°';}
+  else if(a===3){q='m';suf='m'+(sev?(c===11?'(maj7)':'7'):'');rom=rom.toLowerCase();rs=sev?(c===11?'maj7':'7'):'';}
+  else{q='M';suf=sev?(c===11?'maj7':'7'):'';rs=sev?(c===11?'maj7':'7'):'';}
+  return {t,suf,roman:rom+rs};
+}
+function spell(){
+  const r=S.root, flat=S.mode==='major'?[5,10,3,8,1,6].includes(r):[2,7,0,5,10,3].includes(r);
+  return flat?FL:SH;
+}
+function stack(pcs,low,rot){ // build ascending notes starting from pcs[rot] at >= low
+  const o=pcs.slice(rot).concat(pcs.slice(0,rot)); let m=low+((o[0]-low)%12+12)%12; const out=[m];
+  for(let i=1;i<o.length;i++){let n=out[i-1]+1;while(n%12!==o[i])n++;out.push(n);}
+  return out;
+}
+function build(){
+  const names=spell(), sc=SC[S.mode]; CH=[]; let prev=null;
+  PROGS[S.prog].slice(1).forEach((sq,si)=>sq.forEach((deg,di)=>{
+    const d=deg-1, info=chordInfo(d,S.sev), rpc=(S.root+sc[d])%12;
+    const pcs=info.t.map(x=>(rpc+x)%12);
+    let best=null;
+    if(!S.vl||!prev){ best=stack(pcs,rpc<5?60+rpc:48+rpc,0); if(best[0]>66)best=best.map(x=>x-12); }
+    else{
+      let bc=1e9;
+      for(let rot=0;rot<pcs.length;rot++)for(let low=53;low<=67;low++){
+        if(low%12!==pcs[rot])continue;
+        const v=stack(pcs,low,rot), cost=v.reduce((a,x,i)=>a+Math.abs(x-prev[i]),0)+Math.abs(v[0]-60)*.15;
+        if(cost<bc){bc=cost;best=v;}
+      }
+    }
+    prev=best;
+    CH.push({sec:si,first:di===0,name:names[rpc]+info.suf,roman:info.roman,rh:best,bass:36+rpc,notes:best.map(m=>names[m%12])});
+  }));
+  if(S.cur>=CH.length)S.cur=0;
+}
+const isBlack=m=>[1,3,6,8,10].includes(m%12);
+function drawKB(){
+  const lo=36,hi=84,W=24,H=130,BW=14,BH=80,names=spell(),ch=CH[S.cur];
+  const on=new Map(); if(ch){on.set(ch.bass,'bass');ch.rh.forEach(m=>on.set(m,'rh'));}
+  let x=0,pos={},whites=[],blacks=[];
+  for(let m=lo;m<=hi;m++){ if(!isBlack(m)){pos[m]=x;whites.push(m);x+=W;} else blacks.push(m); }
+  const w=x; let s='';
+  whites.forEach(m=>{const c=on.get(m);
+    s+=`<rect x="${pos[m]}" y="0" width="${W}" height="${H}" rx="3" class="wk ${c?'on-'+c:''}"/>`;
+    if(c)s+=`<text class="lab" x="${pos[m]+W/2}" y="${H-10}" fill="#fff">${names[m%12]}</text>`;
+    else if(m%12===0)s+=`<text class="oct" x="${pos[m]+W/2}" y="${H-8}">C${Math.floor(m/12)-1}</text>`;
+  });
+  blacks.forEach(m=>{const c=on.get(m),bx=pos[m-1]+W-BW/2;
+    s+=`<rect x="${bx}" y="0" width="${BW}" height="${BH}" rx="2" class="${c?'on-'+c:'bk'}" ${c?'stroke="#1b1c22" stroke-width="1"':''}/>`;
+    if(c)s+=`<text class="lab" x="${bx+BW/2}" y="${BH-8}" fill="#fff" style="font-size:8px">${names[m%12]}</text>`;
+  });
+  const k=document.getElementById('kb'); k.setAttribute('viewBox',`0 0 ${w} ${H}`); k.innerHTML=s;
+  if(ch)k.setAttribute('aria-label',`Klaviatura: akord ${ch.name}, tóny ${ch.notes.join(', ')}`);
+}
+function render(){
+  build();
+  const rs=document.getElementById('root'); if(!rs.options.length)ROOTS.forEach(([n,v])=>rs.add(new Option(n,v)));
+  rs.value=S.root;
+  document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.mode));
+  const pe=document.getElementById('progs');
+  pe.innerHTML=PROGS.map((p,i)=>`<button data-i="${i}" aria-pressed="${i===S.prog}"><b>${p[0]}</b><span>${[1,2].map(k=>SEC[k-1]+': '+p[k].map(d=>chordInfo(d-1,false).roman).join(' – ')).join('<br>')}</span></button>`).join('');
+  document.getElementById('ptitle').textContent=`Akordy: ${PROGS[S.prog][0]}`;
+  const ce=document.getElementById('cards');
+  ce.innerHTML=CH.map((c,i)=>(c.first?`<h3 class="sec">${SEC[c.sec]}</h3>`:'')+`<button class="card" data-i="${i}" aria-pressed="${i===S.cur}"><div class="r">${c.roman}</div><div class="n">${c.name}</div><div class="t">${c.notes.join(' ')}</div></button>`).join('');
+  drawKB();
+}
+function sel(i){S.cur=i;document.querySelectorAll('.card').forEach((e,j)=>e.setAttribute('aria-pressed',j===i));drawKB();}
+let ac,timer;
+function tone(m,t,d,g){const o=ac.createOscillator(),e=ac.createGain();o.type='triangle';o.frequency.value=440*Math.pow(2,(m-69)/12);e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(g,t+.015);e.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(e);e.connect(ac.destination);o.start(t);o.stop(t+d+.05);}
+function arp(c,dur){
+  ac=ac||new (window.AudioContext||window.webkitAudioContext)(); if(ac.state==='suspended')ac.resume();
+  const t0=ac.currentTime+.02,sd=dur/8,b=c.bass,r=c.rh,L=r.length;
+  const ext=[b].concat(r,r.map(m=>m+12),[r[0]+24]);
+  const up=r.concat([r[0]+12]), ud=up.concat(up.slice(1,-1).reverse());
+  const P={
+    up:()=>ext.slice(0,8),
+    down:()=>ext.slice(0,8).reverse(),
+    updown:()=>Array.from({length:8},(_,i)=>ud[i%ud.length]),
+    alberti:()=>{const p=[r[0],r[L-1],r[1],r[L-1]];return p.concat(p);},
+    ballad:()=>[b,r[0],r[1],r[2%L],r[1],r[0],r[1],r[2%L]],
+    bassChord:()=>[[b],r,[b+7],r,[b],r,[b+7],r]
+  };
+  P[S.style]().forEach((x,i)=>{const a=[].concat(x);a.forEach(m=>tone(m,t0+i*sd,sd*2.6,a.length>1?.09:(m===b?.22:.16)));});
+}
+function sound(c,dur){
+  if(S.style!=='chord'){arp(c,dur);return;}
+  ac=ac||new (window.AudioContext||window.webkitAudioContext)(); if(ac.state==='suspended')ac.resume();
+  const t=ac.currentTime+.02;
+  [[c.bass,.22],...c.rh.map(m=>[m,.14])].forEach(([m,g])=>{
+    const o=ac.createOscillator(),e=ac.createGain();o.type='triangle';o.frequency.value=440*Math.pow(2,(m-69)/12);
+    e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(g,t+.02);e.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(e);e.connect(ac.destination);o.start(t);o.stop(t+dur+.05);});
+}
+let SEQ=[];
+function mkSeq(){SEQ=[];[0,1].forEach(s=>{const ix=CH.map((c,i)=>c.sec===s?i:-1).filter(i=>i>=0);for(let r=0;r<S.rep;r++)ix.forEach(i=>SEQ.push({i,s,r}));});}
+function step(k){
+  if(!S.playing)return; const x=SEQ[k]; sel(x.i); const dur=120/S.bpm; sound(CH[x.i],dur*1.1);
+  document.getElementById('stat').textContent=`${SEC[x.s]} ${x.r+1}/${S.rep}`;
+  timer=setTimeout(()=>{if(k+1<SEQ.length)step(k+1);else if(S.loop)step(0);else stop();},dur*1000);
+}
+function stop(){S.playing=false;clearTimeout(timer);document.getElementById('go').textContent='Přehrát';document.getElementById('stat').textContent='';}
+document.getElementById('go').onclick=()=>{
+  if(S.playing){stop();return;} mkSeq();S.playing=true;document.getElementById('go').textContent='Zastavit';step(0);
+};
+document.getElementById('bpm').oninput=e=>{S.bpm=+e.target.value;document.getElementById('bpmv').textContent=S.bpm;};
+document.getElementById('root').onchange=e=>{S.root=+e.target.value;render();};
+document.getElementById('style').onchange=e=>{S.style=e.target.value;};
+document.getElementById('rep').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.rep=+b.dataset.r;document.querySelectorAll('#rep button').forEach(x=>x.setAttribute('aria-pressed',x===b));};
+document.getElementById('loop').onchange=e=>{S.loop=e.target.checked;};
+document.getElementById('sev').onchange=e=>{S.sev=e.target.checked;render();};
+document.getElementById('vl').onchange=e=>{S.vl=e.target.checked;render();};
+document.getElementById('mode').onclick=e=>{const b=e.target.closest('button');if(b){S.mode=b.dataset.m;render();}};
+document.getElementById('progs').onclick=e=>{const b=e.target.closest('button');if(b){stop();S.prog=+b.dataset.i;S.cur=0;render();}};
+document.getElementById('cards').onclick=e=>{const b=e.target.closest('.card');if(b){stop();sel(+b.dataset.i);sound(CH[S.cur],1.2);}};
+render();
+</script>
+</body>
+</html>
