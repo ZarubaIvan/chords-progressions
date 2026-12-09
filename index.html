@@ -38,6 +38,14 @@ h2{font-size:1rem;margin:26px 0 10px;font-weight:600}
 .progs button span{font-size:.85rem;color:var(--mute)}
 .progs button[aria-pressed=true]{border-color:var(--rh);box-shadow:inset 0 0 0 1px var(--rh)}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px}
+.row{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}
+@media(min-width:900px){.row{grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr)}}
+.songs{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+.songs h3{margin:0 0 8px;font-size:.95rem}
+.songs ol{margin:0;padding-left:22px;font-size:.92rem}
+.songs li{margin:3px 0}.songs li span,.songs small{color:var(--mute)}
+.songs a{color:var(--rh)}
+.songs p{margin:10px 0 0;font-size:.88rem}
 .sec{grid-column:1/-1;margin:8px 0 0;font-size:.95rem;font-weight:600}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;text-align:left;cursor:pointer}
 .card .r{font-size:.85rem;color:var(--mute)}
@@ -84,7 +92,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   <div class="progs" id="progs"></div>
 
   <h2 id="ptitle">Akordy</h2>
-  <div class="cards" id="cards"></div>
+  <div class="row"><div class="cards" id="cards"></div>
+  <aside class="songs"><h3 id="songh"></h3><ol id="songs"></ol><p id="songn"></p></aside></div>
 
   <div class="play">
     <button class="go" id="go">Přehrát</button>
@@ -115,6 +124,37 @@ fr:['Progressions d’accords au piano','Choisissez une tonalité, une gamme et 
 };
 const I18N={};
 Object.keys(RAW).forEach(l=>{const a=RAW[l],o={};KEYS.forEach((k,i)=>o[k]=a[i]);o.pn=a.slice(KEYS.length);I18N[l]=o;});
+const SONGS=[
+'Let It Be|The Beatles;Someone Like You|Adele;Don’t Stop Believin’|Journey;No Woman No Cry|Bob Marley;With or Without You|U2;I’m Yours|Jason Mraz;Hey Soul Sister|Train;Take Me Home, Country Roads|John Denver;Happy Ending|Mika;When I Come Around|Green Day',
+'Sweet Caroline|Neil Diamond;Old Time Rock and Roll|Bob Seger;Born in the U.S.A.|Bruce Springsteen;Down on the Corner|Creedence Clearwater Revival;Folsom Prison Blues|Johnny Cash;I Saw Her Standing There|The Beatles;Mustang Sally|Wilson Pickett;Surfin’ USA|The Beach Boys;Good Lovin’|The Young Rascals;Twist and Shout|The Beatles',
+'Stand By Me|Ben E. King;Every Breath You Take|The Police;Unchained Melody|The Righteous Brothers;Earth Angel|The Penguins;Blue Moon|The Marcels;Blank Space|Taylor Swift;Bleeding Love|Leona Lewis;I Will Always Love You|Whitney Houston;Hero|Enrique Iglesias;Breaking Up Is Hard to Do|Neil Sedaka',
+'Autumn Leaves|Nat King Cole;Fly Me to the Moon|Frank Sinatra;The Girl from Ipanema|Getz Gilberto;Satin Doll|Duke Ellington;Blue Bossa|Kenny Dorham;All the Things You Are|Ella Fitzgerald;Misty|Erroll Garner;Take the A Train|Duke Ellington;I Got Rhythm|George Gershwin;Island in the Sun|Weezer',
+'Long Live|Taylor Swift;Hey Stephen|Taylor Swift;So High School|Taylor Swift;Blue|Ed Sheeran',
+'Hello|Adele;Perfect|Ed Sheeran;Faded|Alan Walker;Hey Brother|Avicii;Hall of Fame|The Script;Dragostea Din Tei|O-Zone;Alone|Heart;A New Day Has Come|Céline Dion;Africa|Toto;Boulevard of Broken Dreams|Green Day',
+'Pachelbel’s Canon in D|Johann Pachelbel;Canon Rock|JerryC;Go West|Pet Shop Boys;Basket Case|Green Day;Memories|Maroon 5;Graduation (Friends Forever)|Vitamin C',
+'Brown Eyed Girl|Van Morrison;Ring of Fire|Johnny Cash;Margaritaville|Jimmy Buffett;Wild Thing|The Troggs;La Bamba|Ritchie Valens;Louie Louie|The Kingsmen;Hang On Sloopy|The McCoys;Mony Mony|Tommy James and the Shondells',
+'Do You Believe in Love|Huey Lewis and the News;The Weight|The Band',
+'Heart and Soul|Hoagy Carmichael;I Got Rhythm|George Gershwin;Blue Moon|Billie Holiday;Oleo|Sonny Rollins;Anthropology|Charlie Parker;Lady Be Good|Ella Fitzgerald',
+'Johnny B. Goode|Chuck Berry;Rock Around the Clock|Bill Haley;Hound Dog|Elvis Presley;Sweet Home Chicago|Robert Johnson;Crossroads|Cream;Blue Suede Shoes|Carl Perkins;Kansas City|Wilbert Harrison;Tutti Frutti|Little Richard;Roll Over Beethoven|Chuck Berry;Pride and Joy|Stevie Ray Vaughan',
+'','',
+'Umbrella|Rihanna;Down|Jay Sean;Drive By|Train;Heart Attack|Demi Lovato;Home|Phillip Phillips;Dragostea Din Tei|O-Zone;Breathe|Taylor Swift;Call It What You Want|Taylor Swift;If I Die Young|The Band Perry',
+'',''
+].map(s=>s?s.split(';').map(x=>x.split('|')):[]);
+const SONGT={
+cs:['Písně s touto progresí','Výšep známých písní, netořazený podle počtu zhlédnutí. Odkazy otevírají vyhledávání na YouTube; stejné akordy se v písních často objevují v jiné tónině a pořadí.','Pro tuto progresi zatím nemám dostatek ověřených příkladů.','Hledat další na YouTube'],
+en:['Songs using this progression','A selection of well-known songs, not ranked by view count. Links open a YouTube search; songs often use these chords in another key or order.','I don’t have enough verified examples for this progression yet.','Search more on YouTube'],
+de:['Songs mit dieser Akkordfolge','Eine Auswahl bekannter Songs, nicht nach Aufrufen sortiert. Die Links öffnen eine YouTube-Suche; oft stehen die Akkorde in anderer Tonart oder Reihenfolge.','Für diese Akkordfolge habe ich noch nicht genug geprüfte Beispiele.','Mehr auf YouTube suchen'],
+es:['Canciones con esta progresión','Selección de canciones conocidas, no ordenadas por reproducciones. Los enlaces abren una búsqueda en YouTube; a menudo usan estos acordes en otra tonalidad u orden.','Aún no tengo suficientes ejemplos verificados para esta progresión.','Buscar más en YouTube'],
+fr:['Chansons utilisant cette progression','Sélection de chansons connues, non classées par nombre de vues. Les liens ouvrent une recherche YouTube ; ces accords apparaissent souvent dans une autre tonalité ou un autre ordre.','Je n’ai pas encore assez d’exemples vérifiés pour cette progression.','Chercher plus sur YouTube']
+};
+Object.keys(SONGT).forEach(l=>I18N[l].s=SONGT[l]);
+function drawSongs(){
+  const L=SONGS[S.prog]||[],u=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q);
+  const num=PROGS[S.prog][1].map(d=>chordInfo(d-1,false).roman).join('-');
+  document.getElementById('songh').textContent=T.s[0];
+  document.getElementById('songs').innerHTML=L.map(([a,b])=>`<li><a href="${u(a+' '+b)}" target="_blank" rel="noopener noreferrer">${a}</a> <span>– ${b}</span></li>`).join('');
+  document.getElementById('songn').innerHTML=(L.length?'':T.s[2]+'<br>')+`<a href="${u(num+' chord progression songs')}" target="_blank" rel="noopener noreferrer">${T.s[3]}</a><br><small>${T.s[1]}</small>`;
+}
 let T=I18N.en;
 const pname=i=>T.pn[i];
 function applyLang(l){
@@ -209,7 +249,7 @@ function render(){
   document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.mode));
   const pe=document.getElementById('progs');
   pe.innerHTML=PROGS.map((p,i)=>`<button data-i="${i}" aria-pressed="${i===S.prog}"><b>${pname(i)}</b><span>${[1,2].map(k=>SEC[k-1]+': '+p[k].map(d=>chordInfo(d-1,false).roman).join(' – ')).join('<br>')}</span></button>`).join('');
-  document.getElementById('ptitle').textContent=`${T.chords}: ${pname(S.prog)}`;
+  document.getElementById('ptitle').textContent=`${T.chords}: ${pname(S.prog)}`;drawSongs();
   const ce=document.getElementById('cards');
   ce.innerHTML=CH.map((c,i)=>(c.first?`<h3 class="sec">${SEC[c.sec]}</h3>`:'')+`<button class="card" data-i="${i}" aria-pressed="${i===S.cur}"><div class="r">${c.roman}</div><div class="n">${c.name}</div><div class="t">${c.notes.join(' ')}</div></button>`).join('');
   drawKB();
